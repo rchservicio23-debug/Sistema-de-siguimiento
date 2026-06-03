@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Académico Dinámico</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #65758b;
+      --paper: #ffffff;
+      --line: rgba(97, 112, 139, 0.18);
+      --blue: #2563eb;
+      --teal: #0f9f8f;
+      --amber: #f59e0b;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+      --green: #16a34a;
+      --shadow: 0 18px 45px rgba(22, 32, 51, 0.12);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, rgba(37, 99, 235, 0.10), transparent 24%),
+        radial-gradient(circle at 92% 18%, rgba(15, 159, 143, 0.14), transparent 26%),
+        linear-gradient(135deg, #f7fbff 0%, #f2f7fb 48%, #fff8ed 100%);
+    }
+
+    .app {
+      width: min(1420px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0 26px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) 340px;
+      gap: 14px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    .hero-main, .hero-side, .panel, .metric {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-main {
+      min-height: 132px;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-main::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(37, 99, 235, 0.08), transparent 42%),
+        repeating-linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0 1px, transparent 1px 16px);
+      pointer-events: none;
+    }
+
+    .hero-main > * { position: relative; }
+
+    h1 {
+      margin: 0 0 7px;
+      font-size: clamp(1.7rem, 2.5vw, 2.65rem);
+      line-height: 1.05;
+      color: #0f172a;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+      max-width: 840px;
+      font-size: 0.97rem;
+    }
+
+    .hero-mark {
+      width: 104px;
+      height: 104px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 2.1rem;
+      background:
+        linear-gradient(145deg, rgba(37, 99, 235, 0.95), rgba(15, 159, 143, 0.94));
+      box-shadow: 0 14px 26px rgba(37, 99, 235, 0.22);
+    }
+
+    .hero-side {
+      padding: 16px;
+      display: grid;
+      align-content: center;
+      gap: 8px;
+    }
+
+    .hero-side span {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .hero-side strong {
+      color: #0f172a;
+      font-size: 1.04rem;
+      line-height: 1.25;
+    }
+
+    .control-strip {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.25fr) minmax(180px, 0.7fr) minmax(220px, 0.8fr) minmax(220px, 0.8fr) 160px;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .control {
+      background: rgba(255,255,255,0.86);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(22, 32, 51, 0.08);
+      padding: 12px;
+      min-height: 92px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid rgba(100, 116, 139, 0.34);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+
+    input[type="file"] { padding: 9px 10px; }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.13);
+    }
+
+    button {
+      width: 100%;
+      min-height: 40px;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 850;
+      color: #fff;
+      background: var(--blue);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); filter: saturate(1.08); }
+    button:disabled, input:disabled, select:disabled { opacity: 0.52; cursor: not-allowed; }
+    button:disabled:hover { transform: none; }
+    .btn-teal { background: var(--teal); margin-top: 8px; }
+    .btn-rose { background: var(--rose); min-height: 92px; }
+
+    .tiny {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .status {
+      display: none;
+      margin-bottom: 14px;
+      border-radius: var(--radius);
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e40af;
+      padding: 11px 13px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .status.show { display: block; }
+    .status.error { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+    .status.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .status.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      min-height: 88px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 11px;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.05rem;
+    }
+
+    .metric:nth-child(1) .icon { background: var(--blue); }
+    .metric:nth-child(2) .icon { background: var(--teal); }
+    .metric:nth-child(3) .icon { background: var(--amber); }
+    .metric:nth-child(4) .icon { background: var(--violet); }
+
+    .metric strong {
+      display: block;
+      font-size: 1.55rem;
+      color: #0f172a;
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(580px, 1.35fr) minmax(400px, 0.85fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .panel {
+      padding: 16px;
+      min-height: 520px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      color: #0f172a;
+      font-size: 1.06rem;
+      letter-spacing: 0;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      border-radius: 8px;
+      padding: 6px 10px;
+      background: #eef6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 800;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .student-detail {
+      min-height: 160px;
+    }
+
+    .empty {
+      min-height: 154px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 22px;
+      color: var(--muted);
+      background:
+        linear-gradient(135deg, rgba(37,99,235,0.04), rgba(15,159,143,0.05));
+      border: 1px dashed rgba(100, 116, 139, 0.36);
+      border-radius: var(--radius);
+      line-height: 1.45;
+    }
+
+    .student-card {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.20);
+      background: linear-gradient(135deg, #eef6ff, #f4fbf9);
+      padding: 14px;
+    }
+
+    .student-card h3 {
+      margin: 0 0 6px;
+      color: #0f172a;
+      font-size: 1.18rem;
+    }
+
+    .student-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .average {
+      min-width: 112px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      padding: 11px;
+      text-align: center;
+    }
+
+    .average strong {
+      display: block;
+      color: var(--blue);
+      font-size: 1.45rem;
+    }
+
+    .average span {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .grade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .grade {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .grade::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--teal);
+    }
+
+    .grade span {
+      display: block;
+      padding-left: 4px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.25;
+    }
+
+    .grade strong {
+      display: block;
+      padding-left: 4px;
+      margin-top: 5px;
+      color: #0f172a;
+      font-size: 1.05rem;
+    }
+
+    .chart-box {
+      min-height: 300px;
+      height: 100%;
+      position: relative;
+    }
+
+    .ranking-panel { grid-template-rows: auto auto 1fr; }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      max-height: 442px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 0.88rem;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    tr:nth-child(even) td { background: #fbfdff; }
+    tr:last-child td { border-bottom: 0; }
+
+    .rank-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 900;
+    }
+
+    .mini-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: inherit;
+    }
+
+    @media (max-width: 1180px) {
+      .control-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .btn-rose { min-height: 40px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .panel { min-height: auto; }
+      .chart-box { height: 340px; }
+    }
+
+    @media (max-width: 760px) {
+      .app { width: min(100% - 18px, 1420px); padding-top: 12px; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-main { grid-template-columns: 1fr; }
+      .hero-mark { display: none; }
+      .control-strip, .metrics { grid-template-columns: 1fr; }
+      .student-card { grid-template-columns: 1fr; }
+      .average { width: 100%; }
+      .chart-box { height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="hero-main">
+        <div>
+          <h1>Sistema de seguimiento estudiantil</h1>
+          <p class="lead">Carga tu boletín Excel, explora estudiantes por número de lista, compara áreas en tiempo real y genera el ranking del curso.</p>
+        </div>
+        <div class="hero-mark">Chino</div>
+      </div>
+      <aside class="hero-side">
+        <span>Curso detectado</span>
+        <strong id="courseName">Sin archivo cargado</strong>
+        <span id="schoolName">Carga un Excel para iniciar</span>
+      </aside>
+    </section>
+
+    <section class="control-strip">
+      <div class="control">
+        <label for="excelFile">1. Cargar Excel</label>
+        <input id="excelFile" type="file" accept=".xlsx,.xls" />
+        <p class="tiny">Compatible con hojas por área y tabla de boletín.</p>
+      </div>
+      <div class="control">
+        <label for="periodSelect">2. Trimestre</label>
+        <select id="periodSelect" disabled>
+          <option value="AUTO">AUTO</option>
+          <option value="1T">1T</option>
+          <option value="2T">2T</option>
+          <option value="3T">3T</option>
+          <option value="ANUAL">ANUAL</option>
+        </select>
+        <p class="tiny">Selecciona el trimestre.</p>
+      </div>
+      <div class="control">
+        <label for="studentNumber">3. Nº de lista</label>
+        <input id="studentNumber" type="number" min="1" placeholder="Ej. 1" disabled />
+        <button id="searchStudentBtn" type="button" disabled>Ver estudiante</button>
+      </div>
+      <div class="control">
+        <label for="topNumber">4. Mejores estudiantes</label>
+        <input id="topNumber" type="number" min="1" placeholder="Ej. 10" disabled />
+        <button id="rankingBtn" class="btn-teal" type="button" disabled>Ver mejores</button>
+      </div>
+      <button id="clearBtn" class="btn-rose" type="button" disabled>Limpiar tablero</button>
+    </section>
+
+    <div id="fileStatus" class="status"></div>
+    <div id="studentStatus" class="status"></div>
+    <div id="rankingStatus" class="status"></div>
+
+    <section class="metrics">
+      <div class="metric"><div class="icon">N°</div><div><strong id="totalStudents">0</strong><span>Estudiantes</span></div></div>
+      <div class="metric"><div class="icon">Á</div><div><strong id="totalAreas">0</strong><span>Áreas detectadas</span></div></div>
+      <div class="metric"><div class="icon">N</div><div><strong id="totalGrades">0</strong><span>Notas usadas</span></div></div>
+      <div class="metric"><div class="icon">P</div><div><strong id="courseAverage">0.00</strong><span>Promedio general</span></div></div>
+    </section>
+
+    <section class="main-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Detalle y gráfica por estudiante</h2>
+          <span id="studentChip" class="chip">Esperando búsqueda</span>
+        </div>
+        <div id="studentDetail" class="student-detail empty">Carga el archivo Excel y busca un estudiante por número de lista.</div>
+        <div class="chart-box"><canvas id="gradesChart"></canvas></div>
+      </article>
+
+      <article class="panel ranking-panel">
+        <div class="panel-head">
+          <h2>Ranking de mejores promedios</h2>
+          <span id="rankingChip" class="chip">Sin ranking</span>
+        </div>
+        <div id="rankingTable" class="empty">Ingresa una cantidad para ver el ranking del curso.</div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const PERIODS = ["1T", "2T", "3T", "ANUAL"];
+    const COLORS = ["#2563eb", "#0f9f8f", "#f59e0b", "#7c3aed", "#e11d48", "#16a34a", "#0891b2", "#ea580c"];
+
+    const state = {
+      students: new Map(),
+      areas: new Set(),
+      workbookInfo: { course: "", school: "", teacher: "", skippedSheets: [] },
+      chart: null
+    };
+
+    const els = {
+      excelFile: document.getElementById("excelFile"),
+      fileStatus: document.getElementById("fileStatus"),
+      clearBtn: document.getElementById("clearBtn"),
+      periodSelect: document.getElementById("periodSelect"),
+      studentNumber: document.getElementById("studentNumber"),
+      searchStudentBtn: document.getElementById("searchStudentBtn"),
+      studentStatus: document.getElementById("studentStatus"),
+      topNumber: document.getElementById("topNumber"),
+      rankingBtn: document.getElementById("rankingBtn"),
+      rankingStatus: document.getElementById("rankingStatus"),
+      totalStudents: document.getElementById("totalStudents"),
+      totalAreas: document.getElementById("totalAreas"),
+      totalGrades: document.getElementById("totalGrades"),
+      courseAverage: document.getElementById("courseAverage"),
+      courseName: document.getElementById("courseName"),
+      schoolName: document.getElementById("schoolName"),
+      studentDetail: document.getElementById("studentDetail"),
+      studentChip: document.getElementById("studentChip"),
+      rankingTable: document.getElementById("rankingTable"),
+      rankingChip: document.getElementById("rankingChip"),
+      gradesChart: document.getElementById("gradesChart")
+    };
+
+    els.excelFile.addEventListener("change", handleFileUpload);
+    els.clearBtn.addEventListener("click", resetDashboard);
+    els.searchStudentBtn.addEventListener("click", handleStudentSearch);
+    els.rankingBtn.addEventListener("click", handleRanking);
+    els.studentNumber.addEventListener("keydown", event => { if (event.key === "Enter") handleStudentSearch(); });
+    els.topNumber.addEventListener("keydown", event => { if (event.key === "Enter") handleRanking(); });
+    els.periodSelect.addEventListener("change", () => {
+      updateStats();
+      if (els.studentNumber.value.trim()) handleStudentSearch();
+      if (els.topNumber.value.trim()) handleRanking();
+    });
+
+    async function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      resetDataOnly();
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+
+        workbook.SheetNames.forEach(sheetName => {
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+            header: 1,
+            defval: "",
+            blankrows: false,
+            raw: true
+          });
+
+          const result = processBoletinSheet(sheetName, rows);
+          if (!result.ok) state.workbookInfo.skippedSheets.push(`${sheetName}: ${result.reason}`);
+        });
+
+        if (state.students.size === 0) {
+          throw new Error("No se encontraron estudiantes. Revisa que las hojas tengan columnas Nº y APELLIDOS Y NOMBRES.");
+        }
+
+        enableControls();
+        updateStats();
+        renderEmptyChart();
+        renderCourseInfo();
+
+        const skipped = state.workbookInfo.skippedSheets.length
+          ? `<ul class="mini-list">${state.workbookInfo.skippedSheets.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+          : "";
+
+        showStatus(
+          els.fileStatus,
+          `Archivo cargado: ${escapeHtml(file.name)}. Hojas leídas: ${workbook.SheetNames.length}. Áreas válidas: ${state.areas.size}.` + skipped,
+          state.workbookInfo.skippedSheets.length ? "warn" : "success",
+          true
+        );
+      } catch (error) {
+        resetDashboard();
+        showStatus(els.fileStatus, error.message || "No fue posible procesar el archivo.", "error");
+      }
+    }
+
+    function processBoletinSheet(sheetName, rows) {
+      if (!rows.length) return { ok: false, reason: "hoja vacía" };
+      const meta = extractSheetMeta(rows);
+      const table = findStudentTable(rows);
+
+      if (!table) return { ok: false, reason: "no se detectó la tabla de estudiantes" };
+      if (!table.periodColumns.length) return { ok: false, reason: "no se detectaron columnas 1T/2T/3T/ANUAL" };
+
+      const areaName = meta.area || cleanSheetAreaName(sheetName);
+      state.areas.add(areaName);
+      state.workbookInfo.course = state.workbookInfo.course || meta.course;
+      state.workbookInfo.school = state.workbookInfo.school || meta.school;
+      state.workbookInfo.teacher = state.workbookInfo.teacher || meta.teacher;
+
+      let imported = 0;
+      for (let r = table.headerRow + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const listNumber = normalizeListNumber(row[table.numberCol]);
+        const name = cleanText(row[table.nameCol]);
+
+        if (!listNumber && !name) {
+          if (imported > 0) break;
+          continue;
+        }
+        if (!listNumber || !name) continue;
+
+        const rude = table.rudeCol >= 0 ? cleanText(row[table.rudeCol]) : "";
+        const gender = table.genderCol >= 0 ? cleanText(row[table.genderCol]) : "";
+
+        if (!state.students.has(listNumber)) {
+          state.students.set(listNumber, { listNumber, name, rude, gender, areas: {} });
+        }
+
+        const student = state.students.get(listNumber);
+        if (!student.name) student.name = name;
+        if (!student.rude && rude) student.rude = rude;
+        if (!student.gender && gender) student.gender = gender;
+
+        const notes = {};
+        table.periodColumns.forEach(({ period, col }) => {
+          const value = parseGrade(row[col]);
+          if (value !== null) notes[period] = value;
+        });
+
+        if (Object.keys(notes).length > 0) {
+          student.areas[areaName] = notes;
+          imported++;
+        }
+      }
+
+      return imported > 0 ? { ok: true } : { ok: false, reason: "no hubo filas de estudiantes con notas" };
+    }
+
+    function extractSheetMeta(rows) {
+      const meta = { school: "", teacher: "", area: "", course: "" };
+      for (let r = 0; r < Math.min(rows.length, 12); r++) {
+        const row = rows[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          const label = normalize(row[c]);
+          const value = findNextText(row, c + 1);
+          if (label.includes("unidad educativa") && value) meta.school = value;
+          if ((label.includes("maestra") || label.includes("maestro")) && value) meta.teacher = value;
+          if (label === "area" && value) meta.area = value;
+          if (label.includes("ano de escolaridad") && value) meta.course = value;
+        }
+      }
+      return meta;
+    }
+
+    function findStudentTable(rows) {
+      for (let r = 0; r < Math.min(rows.length, 30); r++) {
+        const row = rows[r] || [];
+        const normalized = row.map(normalize);
+        const numberCol = normalized.findIndex(value => value === "no" || value === "n" || value === "nro" || value === "numero" || value === "#");
+        const nameCol = normalized.findIndex(value => value.includes("apellidos y nombres") || value.includes("apellido y nombre") || value === "nombres" || value === "nombre" || value === "estudiante");
+        if (numberCol === -1 || nameCol === -1) continue;
+
+        const rudeCol = normalized.findIndex(value => value === "rude");
+        const genderCol = normalized.findIndex(value => value === "genero" || value === "sexo");
+        const periodColumns = [];
+        normalized.forEach((value, col) => {
+          const period = normalizePeriod(value);
+          if (period) periodColumns.push({ period, col });
+        });
+
+        if (periodColumns.length) return { headerRow: r, numberCol, nameCol, rudeCol, genderCol, periodColumns };
+      }
+      return null;
+    }
+
+    function normalizePeriod(value) {
+      const text = normalize(value).replace(/\s+/g, "");
+      if (text === "1t" || text === "primertrimestre") return "1T";
+      if (text === "2t" || text === "segundotrimestre") return "2T";
+      if (text === "3t" || text === "tercertrimestre") return "3T";
+      if (text === "anual" || text === "final") return "ANUAL";
+      return "";
+    }
+
+    function getSelectedGrade(notes, selectedPeriod = els.periodSelect.value) {
+      if (!notes) return null;
+      if (selectedPeriod !== "AUTO") return Object.prototype.hasOwnProperty.call(notes, selectedPeriod) ? notes[selectedPeriod] : null;
+      if (isUsableAutoGrade(notes.ANUAL)) return notes.ANUAL;
+      for (let i = PERIODS.length - 2; i >= 0; i--) {
+        if (isUsableAutoGrade(notes[PERIODS[i]])) return notes[PERIODS[i]];
+      }
+      return null;
+    }
+
+    function isUsableAutoGrade(value) {
+      return typeof value === "number" && Number.isFinite(value) && value > 0;
+    }
+
+    function getStudentAverage(student) {
+      const values = Object.values(student.areas)
+        .map(notes => getSelectedGrade(notes))
+        .filter(value => typeof value === "number" && Number.isFinite(value));
+      if (!values.length) return null;
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+
+    function handleStudentSearch() {
+      hideStatus(els.studentStatus);
+      const listNumber = normalizeListNumber(els.studentNumber.value);
+      if (!listNumber) {
+        showStatus(els.studentStatus, "Ingresa un número de lista.", "error");
+        return;
+      }
+
+      const student = state.students.get(listNumber);
+      if (!student) {
+        renderStudentDetail(null);
+        renderEmptyChart();
+        showStatus(els.studentStatus, "No existe un estudiante con ese número de lista en este archivo.", "error");
+        return;
+      }
+
+      renderStudentDetail(student);
+      renderChart(student);
+    }
+
+    function handleRanking() {
+      hideStatus(els.rankingStatus);
+      const amount = Number(els.topNumber.value);
+      if (!Number.isInteger(amount) || amount <= 0) {
+        showStatus(els.rankingStatus, "Ingresa una cantidad válida mayor que cero.", "error");
+        return;
+      }
+
+      const ranking = Array.from(state.students.values())
+        .map(student => ({
+          ...student,
+          average: getStudentAverage(student),
+          areasCount: Object.values(student.areas).filter(notes => getSelectedGrade(notes) !== null).length
+        }))
+        .filter(student => student.average !== null)
+        .sort((a, b) => b.average - a.average || Number(a.listNumber) - Number(b.listNumber))
+        .slice(0, amount);
+
+      renderRankingTable(ranking);
+    }
+
+    function renderStudentDetail(student) {
+      if (!student) {
+        els.studentChip.textContent = "Esperando búsqueda";
+        els.studentDetail.className = "student-detail empty";
+        els.studentDetail.textContent = "Busca un estudiante válido para ver sus notas.";
+        return;
+      }
+
+      const average = getStudentAverage(student);
+      const period = els.periodSelect.value;
+      els.studentChip.textContent = `Nº ${student.listNumber}`;
+
+      const gradeItems = Object.entries(student.areas)
+        .map(([area, notes]) => {
+          const grade = getSelectedGrade(notes, period);
+          const title = period === "AUTO" ? describeAutoPeriod(notes) : period;
+          return `
+            <div class="grade">
+              <span>${escapeHtml(area)} · ${escapeHtml(title)}</span>
+              <strong>${grade === null ? "Sin nota" : formatNumber(grade)}</strong>
+            </div>
+          `;
+        })
+        .join("");
+
+      els.studentDetail.className = "student-detail";
+      els.studentDetail.innerHTML = `
+        <div class="student-card">
+          <div>
+            <h3>${escapeHtml(student.name)}</h3>
+            <p>Nº de lista: ${escapeHtml(student.listNumber)}${student.rude ? " · RUDE: " + escapeHtml(student.rude) : ""}${student.gender ? " · Género: " + escapeHtml(student.gender) : ""}</p>
+          </div>
+          <div class="average">
+            <strong>${average === null ? "-" : formatNumber(average)}</strong>
+            <span>Promedio</span>
+          </div>
+        </div>
+        <div class="grade-grid">${gradeItems}</div>
+      `;
+    }
+
+    function describeAutoPeriod(notes) {
+      if (isUsableAutoGrade(notes.ANUAL)) return "ANUAL";
+      for (let i = PERIODS.length - 2; i >= 0; i--) {
+        if (isUsableAutoGrade(notes[PERIODS[i]])) return PERIODS[i];
+      }
+      return "AUTO";
+    }
+
+    function renderChart(student) {
+      const labels = [];
+      const data = [];
+      Object.entries(student.areas).forEach(([area, notes]) => {
+        const grade = getSelectedGrade(notes);
+        if (grade !== null) {
+          labels.push(area);
+          data.push(grade);
+        }
+      });
+
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(els.gradesChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Nota",
+            data,
+            backgroundColor: labels.map((_, index) => COLORS[index % COLORS.length] + "cc"),
+            borderColor: labels.map((_, index) => COLORS[index % COLORS.length]),
+            borderWidth: 1,
+            borderRadius: 7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 650, easing: "easeOutQuart" },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: context => `Nota: ${formatNumber(context.raw)}` } }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 100, grid: { color: "#eaf0f7" }, ticks: { precision: 0 } },
+            x: { grid: { display: false }, ticks: { color: "#475569", font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderEmptyChart() {
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(els.gradesChart, {
+        type: "bar",
+        data: { labels: [], datasets: [{ label: "Nota", data: [] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderRankingTable(ranking) {
+      if (!ranking.length) {
+        els.rankingChip.textContent = "Sin ranking";
+        els.rankingTable.className = "empty";
+        els.rankingTable.textContent = "No hay notas disponibles para este periodo.";
+        return;
+      }
+
+      els.rankingChip.textContent = `Top ${ranking.length}`;
+      const rows = ranking.map((student, index) => `
+        <tr>
+          <td><span class="rank-badge">${index + 1}</span></td>
+          <td>${escapeHtml(student.listNumber)}</td>
+          <td>${escapeHtml(student.name)}</td>
+          <td>${student.areasCount}</td>
+          <td><strong>${formatNumber(student.average)}</strong></td>
+        </tr>
+      `).join("");
+
+      els.rankingTable.className = "table-wrap";
+      els.rankingTable.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Pos.</th>
+              <th>Nº</th>
+              <th>Estudiante</th>
+              <th>Áreas</th>
+              <th>Promedio</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function updateStats() {
+      const students = Array.from(state.students.values());
+      const grades = [];
+      students.forEach(student => {
+        Object.values(student.areas).forEach(notes => {
+          const grade = getSelectedGrade(notes);
+          if (grade !== null) grades.push(grade);
+        });
+      });
+      const average = grades.length ? grades.reduce((sum, grade) => sum + grade, 0) / grades.length : 0;
+      els.totalStudents.textContent = students.length;
+      els.totalAreas.textContent = state.areas.size;
+      els.totalGrades.textContent = grades.length;
+      els.courseAverage.textContent = formatNumber(average);
+    }
+
+    function renderCourseInfo() {
+      els.courseName.textContent = state.workbookInfo.course || "Curso detectado";
+      els.schoolName.textContent = state.workbookInfo.school || "Archivo procesado";
+    }
+
+    function enableControls() {
+      [els.clearBtn, els.periodSelect, els.studentNumber, els.searchStudentBtn, els.topNumber, els.rankingBtn].forEach(el => el.disabled = false);
+    }
+
+    function disableControls() {
+      [els.clearBtn, els.periodSelect, els.studentNumber, els.searchStudentBtn, els.topNumber, els.rankingBtn].forEach(el => el.disabled = true);
+    }
+
+    function resetDataOnly() {
+      state.students.clear();
+      state.areas.clear();
+      state.workbookInfo = { course: "", school: "", teacher: "", skippedSheets: [] };
+      if (state.chart) {
+        state.chart.destroy();
+        state.chart = null;
+      }
+      hideStatus(els.fileStatus);
+      hideStatus(els.studentStatus);
+      hideStatus(els.rankingStatus);
+      els.periodSelect.value = "AUTO";
+      els.studentNumber.value = "";
+      els.topNumber.value = "";
+      els.courseName.textContent = "Sin archivo cargado";
+      els.schoolName.textContent = "Carga un Excel para iniciar";
+      els.studentChip.textContent = "Esperando búsqueda";
+      els.rankingChip.textContent = "Sin ranking";
+      els.studentDetail.className = "student-detail empty";
+      els.studentDetail.textContent = "Carga el archivo Excel y busca un estudiante por número de lista.";
+      els.rankingTable.className = "empty";
+      els.rankingTable.textContent = "Ingresa una cantidad para ver el ranking del curso.";
+      updateStats();
+    }
+
+    function resetDashboard() {
+      resetDataOnly();
+      disableControls();
+      els.excelFile.value = "";
+      renderEmptyChart();
+    }
+
+    function cleanSheetAreaName(sheetName) {
+      return String(sheetName).replace(/^\d+[A-Z]?_/i, "").replace(/_BO$/i, "").replaceAll("_", " ").trim() || sheetName;
+    }
+
+    function findNextText(row, startCol) {
+      for (let c = startCol; c < row.length; c++) {
+        const value = cleanText(row[c]);
+        if (value) return value;
+      }
+      return "";
+    }
+
+    function parseGrade(value) {
+      if (value === null || value === undefined || value === "") return null;
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+      const text = String(value).trim().replace(",", ".").replace(/[^\d.-]/g, "");
+      if (!text) return null;
+      const number = Number(text);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function normalizeListNumber(value) {
+      if (value === null || value === undefined || value === "") return "";
+      const number = Number(value);
+      if (Number.isFinite(number)) return String(Math.trunc(number));
+      return String(value).trim();
+    }
+
+    function cleanText(value) {
+      return String(value ?? "").replace(/\s+/g, " ").trim();
+    }
+
+    function normalize(value) {
+      return cleanText(value)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[º°]/g, "o")
+        .replace(/[:.]/g, "")
+        .trim();
+    }
+
+    function showStatus(element, message, type = "info", html = false) {
+      if (html) element.innerHTML = message;
+      else element.textContent = message;
+      element.className = `status show ${type}`;
+    }
+
+    function hideStatus(element) {
+      element.textContent = "";
+      element.className = "status";
+    }
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    renderEmptyChart();
+  </script>
+</body>
+</html>
